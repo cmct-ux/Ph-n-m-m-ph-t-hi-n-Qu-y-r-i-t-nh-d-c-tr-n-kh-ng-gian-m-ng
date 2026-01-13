@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Phát hiện quấy rối tình dục online</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@2/dist/tesseract.min.js"></script>
+
+<style>
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #f2f6fc;
+  margin: 0;
+  padding: 0;
+}
+
+.container {
+  max-width: 800px;
+  margin: 40px auto;
+  background: white;
+  padding: 30px;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+}
+
+h1 {
+  text-align: center;
+  color: #2c3e50;
+}
+
+.subtitle {
+  text-align: center;
+  color: #556270;
+  margin-bottom: 30px;
+}
+
+.input-group {
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+  color: #333;
+}
+
+.input-group input[type="text"],
+.input-group textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-sizing: border-box; /* Important to include padding and border in the element's total width and height */
+  font-size: 16px;
+}
+
+.input-group textarea {
+  resize: vertical; /* Allow vertical resizing */
+}
+
+.input-group button {
+  background-color: #d9534f;
+  color: white;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+}
+
+.input-group button:hover {
+  background-color: #c9302c;
+}
+
+#result {
+  margin-top: 25px;
+  padding: 15px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.warning {
+  background-color: #fcf8e3;
+  color: #8a6d13;
+  border: 1px solid #faebcc;
+}
+
+.safe {
+  background-color: #dff0d8;
+  color: #3c763d;
+  border: 1px solid #d6e9c6;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Ứng dụng phát hiện quấy rối tình dục online</h1>
+  <p class="subtitle">Bảo vệ người dùng khỏi nội dung độc hại</p>
+
+  <div class="input-group">
+    <label for="phone">Số điện thoại phụ huynh / người giám hộ</label>
+    <input id="phone" type="text" placeholder="VD: 09xxxxxxxx">
+  </div>
+
+  <div class="input-group">
+    <label for="text">Phân tích tin nhắn</label>
+    <textarea id="text" rows="4" placeholder="Nhập nội dung tin nhắn vào đây..."></textarea>
+    <button onclick="analyzeText()">Phân tích</button>
+  </div>
+
+  <div class="input-group">
+    <label for="image">Phân tích ảnh chat</label>
+    <input type="file" id="image" accept="image/*">
+    <button onclick="analyzeImage()">Phân tích ảnh</button>
+  </div>
+
+  <p id="result"></p>
+</div>
+
+<script>
+function normalize(t){
+ return t.toLowerCase().normalize("NFD")
+ .replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+}
+
+const keywords = [
+"noi chuyen rieng","inbox anh","chi hai nguoi biet","dung noi voi ai",
+"giu bi mat","tin anh","khong ai biet","o nha mot minh","bo me dau",
+"co ai ben canh","noi chuyen khuya","anh thuong em","anh hieu em",
+"anh quan tam","em co don","tam su rieng","anh che cho","dung ngai",
+
+"em mac gi","body em","sexy","dang dep","nhin cuon","nong","khoe than",
+"mo ao","coi do","xem than hinh","xem nguc","xem mong","anh nhay cam",
+"anh nong","anh nude","chup guong","khong mac do","goi cam","body dinh",
+
+"gui anh nude","gui anh khoa than","gui anh vung kin","anh khoa than",
+"coi het","xem nude","xem vung kin","lam chuyen nguoi lon",
+"ngu voi anh","quan he","thu mot lan","anh them","anh muon em",
+
+"khong gui anh tung","anh co anh cua em","anh se dang","biet nha em",
+"biet truong em","em phai lam theo","ep em","khong duoc tu choi",
+"theo doi","co bang chung","em se hoi han"
+];
+
+function notify(content){
+ const p=document.getElementById("phone").value;
+ if(!p){ alert("Chưa nhập số phụ huynh"); return; }
+ window.location.href="sms:"+p+"?body="+encodeURIComponent(
+ "CANH BAO QUAY ROI ONLINE:\n"+content);
+}
+
+function analyze(content){
+ const t=normalize(content);
+ let isDangerous = false;
+ for(let k of keywords){
+   if(t.includes(k)){
+     isDangerous = true;
+     break;
+   }
+ }
+
+ const resultElement = document.getElementById("result");
+ if (isDangerous) {
+   notify(content);
+   resultElement.innerText = "🚨 PHÁT HIỆN QUẤY RỐI";
+   resultElement.className = "warning"; // Add warning class
+ } else {
+   resultElement.innerText = "✅ Nội dung an toàn";
+   resultElement.className = "safe"; // Add safe class
+ }
+}
+
+function analyzeText(){
+ analyze(document.getElementById("text").value);
+}
+
+function analyzeImage(){
+ const f=document.getElementById("image").files[0];
+ if(!f) {
+   alert("Vui lòng chọn một ảnh.");
+   return;
+ }
+ Tesseract.recognize(f,"vie+eng").then(r => {
+   analyze(r.data.text);
+ }).catch(err => {
+   console.error("Lỗi khi phân tích ảnh:", err);
+   document.getElementById("result").innerText = "Lỗi phân tích ảnh.";
+   document.getElementById("result").className = "";
+ });
+}
+</script>
+
+</body>
+</html>
